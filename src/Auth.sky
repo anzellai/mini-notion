@@ -15,6 +15,7 @@ import Sky.Core.String as String
 import Sky.Core.Task as Task
 import Std.Db as StdDb
 import Std.Auth as StdAuth
+import Sky.Core.Secret as Secret
 
 type alias Session =
     { id : Int
@@ -59,7 +60,8 @@ register : String -> String -> Task Error Session
 register email password =
     let
         emailLower = String.toLower email
-        hash <- Task.fromResult (StdAuth.hashPassword password)
+        hash <-
+            Task.fromResult (StdAuth.hashPassword (Secret.fromString password))
         db <- StdDb.open "sqlite" dbPath
         _ <-
             StdDb.exec
@@ -106,7 +108,10 @@ login email password =
                 let
                     hash = StdDb.getField "password_hash" row
                     ok <-
-                        Task.fromResult (StdAuth.verifyPassword password hash)
+                        Task.fromResult
+                            (StdAuth.verifyPassword
+                                (Secret.fromString password)
+                                hash)
                 in
                     if ok then
                         Task.succeed
