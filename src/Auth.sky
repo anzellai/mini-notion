@@ -5,8 +5,8 @@ module Auth exposing (Session, initSchema, register, login)
 -- in the same SQLite file and avoid the Std.Auth managed-table
 -- machinery for a simple demo).
 --
--- The [auth] block in sky.toml supplies the bcrypt cost + secret key
--- that Std.Auth.hashPassword reads under the hood.
+-- The password arrives as a Secret (wrapped where the form submit
+-- enters update) and is only handed to Std.Auth.
 
 import Sky.Core.Prelude exposing (..)
 import Sky.Core.Error as Error exposing (Error)
@@ -15,13 +15,12 @@ import Sky.Core.String as String
 import Sky.Core.Task as Task
 import Std.Db as StdDb
 import Std.Auth as StdAuth
-import Sky.Core.Secret as Secret
+import Sky.Core.Secret as Secret exposing (Secret)
 
 type alias Session =
     { id : Int
     , email : String
     , role : String
-    , token : String
     }
 
 
@@ -56,12 +55,11 @@ parseInt s =
 -- register: hash the password (pure Result), INSERT a user row, then
 -- read the inserted id back. Lifts the pure Result into the Task
 -- chain via succeed/fail.
-register : String -> String -> Task Error Session
+register : String -> Secret -> Task Error Session
 register email password =
     let
         emailLower = String.toLower email
-        hash <-
-            Task.fromResult (StdAuth.hashPassword (Secret.fromString password))
+        hash <- Task.fromResult (StdAuth.hashPassword password)
         db <- StdDb.open "sqlite" dbPath
         _ <-
             StdDb.exec
@@ -81,14 +79,13 @@ register email password =
                     { id = parseInt (StdDb.getField "id" row)
                     , email = emailLower
                     , role = "user"
-                    , token = ""
                     }
 
                 Nothing ->
-                    { id = 0, email = emailLower, role = "user", token = "" })
+                    { id = 0, email = emailLower, role = "user" })
 
 
-login : String -> String -> Task Error Session
+login : String -> Secret -> Task Error Session
 login email password =
     let
         emailLower = String.toLower email
@@ -108,17 +105,13 @@ login email password =
                 let
                     hash = StdDb.getField "password_hash" row
                     ok <-
-                        Task.fromResult
-                            (StdAuth.verifyPassword
-                                (Secret.fromString password)
-                                hash)
+                        Task.fromResult (StdAuth.verifyPassword password hash)
                 in
                     if ok then
                         Task.succeed
                             { id = parseInt (StdDb.getField "id" row)
                             , email = emailLower
                             , role = StdDb.getField "role" row
-                            , token = ""
                             }
 
                     else

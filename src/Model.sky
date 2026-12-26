@@ -1,4 +1,4 @@
-module Model exposing (SaveState(..), PageView(..), Model, Msg(..), initialModel)
+module Model exposing (SaveState(..), PageView(..), Model, Msg(..), Credentials, initialModel)
 
 -- Model -- Sky.Live state for mini-Notion Part 2.
 --
@@ -21,14 +21,18 @@ type PageView
     | SignUpView
     | AppView
 
+{-| The fields of the sign-in and sign-up forms. They arrive once, when the
+form is submitted (`Ui.onSubmit`): the password is never in the model and
+is not sent on each key press. -}
+type alias Credentials =
+    { email : String
+    , password : String
+    }
+
 type alias Model =
     { -- Auth / routing
       screen : PageView
     , session : Maybe Session
-    , signInEmail : String
-    , signInPassword : String
-    , signUpEmail : String
-    , signUpPassword : String
     , authError : String
 
     -- App state (when signed in)
@@ -48,12 +52,8 @@ type Msg
     = -- Auth
       NavigateSignIn
     | NavigateSignUp
-    | UpdateSignInEmail String
-    | UpdateSignInPassword String
-    | UpdateSignUpEmail String
-    | UpdateSignUpPassword String
-    | SubmitSignIn
-    | SubmitSignUp
+    | SubmitSignIn Credentials
+    | SubmitSignUp Credentials
     | SignedIn (Result Error Session)
     | SignedUp (Result Error Session)
     | SignOut
@@ -84,10 +84,6 @@ initialModel : Model
 initialModel =
     { screen = SignInView
     , session = Nothing
-    , signInEmail = ""
-    , signInPassword = ""
-    , signUpEmail = ""
-    , signUpPassword = ""
     , authError = ""
     , pages = []
     , selected = Nothing
