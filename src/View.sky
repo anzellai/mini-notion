@@ -169,21 +169,6 @@ authError msg =
             (Ui.text msg)
 
 
-primaryButton : String -> Msg -> Element Msg
-primaryButton label onClick =
-    Input.button
-        [ Background.color warmColor
-        , Font.color warmInk
-        , Font.bold
-        , Font.size 14
-        , Ui.paddingXY 16 10
-        , Border.rounded 4
-        , Ui.width Ui.fill
-        , Font.center
-        ]
-        { onPress = Just onClick, label = Ui.text label }
-
-
 altLink : String -> String -> Msg -> Element Msg
 altLink prefix linkText onClick =
     Ui.row
@@ -199,24 +184,12 @@ signInPage : Model -> Element Msg
 signInPage model =
     authShell
         [ authTitle "Sign in"
-        , Input.email
-              [ Ui.width Ui.fill ]
-              { onChange = UpdateSignInEmail
-              , text = model.signInEmail
-              , placeholder =
-                  Just (Input.placeholder [] (Ui.text "you@example.com"))
-              , label = Input.labelHidden "Email"
-              }
-        , Input.currentPassword
-              [ Ui.width Ui.fill ]
-              { onChange = UpdateSignInPassword
-              , text = model.signInPassword
-              , placeholder = Just (Input.placeholder [] (Ui.text "Password"))
-              , label = Input.labelHidden "Password"
-              , show = False
-              }
+        , credentialsForm
+              (Ui.onSubmit SubmitSignIn)
+              "current-password"
+              "Password"
+              "Sign in"
         , authError model.authError
-        , primaryButton "Sign in" SubmitSignIn
         , altLink "No account?" "Sign up" NavigateSignUp
         ]
 
@@ -225,26 +198,53 @@ signUpPage : Model -> Element Msg
 signUpPage model =
     authShell
         [ authTitle "Create account"
-        , Input.email
-              [ Ui.width Ui.fill ]
-              { onChange = UpdateSignUpEmail
-              , text = model.signUpEmail
-              , placeholder =
-                  Just (Input.placeholder [] (Ui.text "you@example.com"))
-              , label = Input.labelHidden "Email"
-              }
-        , Input.newPassword
-              [ Ui.width Ui.fill ]
-              { onChange = UpdateSignUpPassword
-              , text = model.signUpPassword
-              , placeholder =
-                  Just (Input.placeholder [] (Ui.text "Password (min 8 chars)"))
-              , label = Input.labelHidden "Password"
-              , show = False
-              }
+        , credentialsForm
+              (Ui.onSubmit SubmitSignUp)
+              "new-password"
+              "Password (min 8 chars)"
+              "Create account"
         , authError model.authError
-        , primaryButton "Create account" SubmitSignUp
         , altLink "Already have one?" "Sign in" NavigateSignIn
+        ]
+
+
+{-| The email and password fields, sent once when the form is submitted.
+The password control has no value attribute and no input handler: the
+secret stays in the page until submit and never enters the model. -}
+credentialsForm : Ui.Attribute Msg -> String -> String -> String -> Element Msg
+credentialsForm submit autocomplete passwordHint submitLabel =
+    Ui.form
+        [ submit ]
+        [ Ui.column
+              [ Ui.width Ui.fill, Ui.spacing 18 ]
+              [ Ui.input
+                    [ Ui.width Ui.fill
+                    , Ui.name "email"
+                    , Ui.htmlAttribute "type" "email"
+                    , Ui.htmlAttribute "autocomplete" "email"
+                    , Ui.htmlAttribute "placeholder" "you@example.com"
+                    , Ui.htmlAttribute "aria-label" "Email"
+                    ]
+              , Ui.input
+                    [ Ui.width Ui.fill
+                    , Ui.name "password"
+                    , Ui.htmlAttribute "type" "password"
+                    , Ui.htmlAttribute "autocomplete" autocomplete
+                    , Ui.htmlAttribute "placeholder" passwordHint
+                    , Ui.htmlAttribute "aria-label" "Password"
+                    ]
+              , Ui.input
+                    [ Ui.width Ui.fill
+                    , Ui.htmlAttribute "type" "submit"
+                    , Ui.htmlAttribute "value" submitLabel
+                    , Background.color warmColor
+                    , Font.color warmInk
+                    , Font.bold
+                    , Font.size 14
+                    , Ui.paddingXY 16 10
+                    , Border.rounded 4
+                    ]
+              ]
         ]
 
 

@@ -10,6 +10,7 @@ import Std.Cmd as Cmd
 import Std.Log exposing (println)
 import Model exposing (..)
 import Auth
+import Sky.Core.Secret as Secret
 import Db
 
 
@@ -24,61 +25,35 @@ update msg model =
         NavigateSignUp ->
             ( { model | screen = SignUpView, authError = "" }, Cmd.none )
 
-        UpdateSignInEmail v ->
-            ( { model | signInEmail = v }, Cmd.none )
-
-        UpdateSignInPassword v ->
-            ( { model | signInPassword = v }, Cmd.none )
-
-        UpdateSignUpEmail v ->
-            ( { model | signUpEmail = v }, Cmd.none )
-
-        UpdateSignUpPassword v ->
-            ( { model | signUpPassword = v }, Cmd.none )
-
-        SubmitSignIn ->
+        SubmitSignIn form ->
             ( { model | authError = "" }
             , Cmd.perform
-                  (Auth.login model.signInEmail model.signInPassword)
+                  (Auth.login form.email (Secret.fromString form.password))
                   SignedIn
             )
 
-        SubmitSignUp ->
+        SubmitSignUp form ->
             ( { model | authError = "" }
             , Cmd.perform
-                  (Auth.register model.signUpEmail model.signUpPassword)
+                  (Auth.register form.email (Secret.fromString form.password))
                   SignedUp
             )
 
         SignedIn (Ok session) ->
-            ( { model
-                  | session = Just session
-                  , screen = AppView
-                  , signInPassword = ""
-                  , signInEmail = ""
-              }
+            ( { model | session = Just session, screen = AppView }
             , Cmd.perform (Db.listPages session.id session.email) PagesLoaded
             )
 
         SignedIn (Err e) ->
-            ( { model | authError = friendlyAuthError e, signInPassword = "" }
-            , Cmd.none
-            )
+            ( { model | authError = friendlyAuthError e }, Cmd.none )
 
         SignedUp (Ok session) ->
-            ( { model
-                  | session = Just session
-                  , screen = AppView
-                  , signUpPassword = ""
-                  , signUpEmail = ""
-              }
+            ( { model | session = Just session, screen = AppView }
             , Cmd.perform (Db.listPages session.id session.email) PagesLoaded
             )
 
         SignedUp (Err e) ->
-            ( { model | authError = friendlyAuthError e, signUpPassword = "" }
-            , Cmd.none
-            )
+            ( { model | authError = friendlyAuthError e }, Cmd.none )
 
         SignOut ->
             ( { initialModel | screen = SignInView }, Cmd.none )
